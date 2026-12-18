@@ -4,6 +4,8 @@ import AnalyticsConsent from 'src/components/Analytics/AnalyticsConsent';
 import { OmniRequestNotifications } from 'src/components/OmniRequestNotifications';
 import { useGlobalOmniPolling } from 'src/hooks/vault/useGlobalOmniPolling';
 import { FeedbackModal } from 'src/layouts/FeedbackDialog';
+import { SunsetBanner } from 'src/modules/sunset/SunsetBanner';
+import { SunsetNoticeModal } from 'src/modules/sunset/SunsetNoticeModal';
 import { FORK_ENABLED } from 'src/utils/marketsAndNetworksConfig';
 
 import { AppFooter } from './AppFooter';
@@ -20,6 +22,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
         flexDirection: 'column',
       }}
     >
+      <SunsetBanner />
       <AppHeader />
       <Box
         component="main"
@@ -34,6 +37,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
       <AppFooter />
       <FeedbackModal />
       <OmniRequestNotifications />
+      <SunsetNoticeModal />
       {FORK_ENABLED ? null : <AnalyticsConsent />}
     </Box>
   );
