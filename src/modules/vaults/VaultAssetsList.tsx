@@ -1,17 +1,16 @@
-import { Box, Typography, Skeleton, useTheme, useMediaQuery, Button } from '@mui/material';
+import { Box, Typography, Skeleton, useTheme, useMediaQuery } from '@mui/material';
 import { useRouter } from 'next/router';
 import { BigNumber } from 'bignumber.js';
 import { formatUnits } from 'ethers/lib/utils';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import * as allChains from 'viem/chains';
 import { ethers } from 'ethers';
 
 import { ROUTES } from 'src/components/primitives/Link';
 import { BaseDataGrid } from 'src/components/primitives/DataGrid';
 import { useVault, VaultData } from 'src/hooks/vault/useVault';
-import { useDeployedVaults, useVaultsListData, useUserVaultsData, useAssetsData, useUserData, useOmniDeployedVaults } from 'src/hooks/vault/useVaultData';
+import { useDeployedVaults, useVaultsListData, useUserVaultsData, useAssetsData, useOmniDeployedVaults } from 'src/hooks/vault/useVaultData';
 import { getVaultFactoryInfo } from 'src/hooks/vault/factoryRegistry';
-import type { RewardItemEnriched } from 'src/hooks/vault/useVaultData';
 import { getNetworkConfig } from 'src/utils/marketsAndNetworksConfig';
 
 import { getStandardVaultColumns, getUserVaultColumns, DepositActionCell, ManageActionCell, VaultGridRow } from './VaultDataGridColumns';
@@ -19,7 +18,6 @@ import { FlowVaultsList } from './FlowVaultsList';
 import { valueToBigNumber } from '@aave/math-utils';
 import { FormattedNumber } from 'src/components/primitives/FormattedNumber';
 // import { PortfolioChartsSection } from './PortfolioChartsSection';
-import { VaultsRewardModal } from './VaultsRewardModal';
 
 // Helper function to get network information from chainId
 const getNetworkInfo = (chainId: number) => {
@@ -216,20 +214,6 @@ export const VaultAssetsList = () => {
     return Number.isFinite(weighted) ? weighted : undefined;
   }, [accountAddress, vaults, userVaults, assetPriceMap]);
 
-  // User rewards (for Available Rewards KPI)
-  const userDataQuery = useUserData(accountAddress);
-  const userData = userDataQuery?.data;
-  const claimableRewardsUsd = useMemo(
-    () => (userData?.userRewards ?? []).reduce((acc: number, reward: RewardItemEnriched) => acc + (reward.rewardAmountToClaimInUSD || 0), 0),
-    [userData]
-  );
-  const [isRewardModalOpen, setIsRewardModalOpen] = useState(false);
-  const handleOpenRewardModal = () => {
-    if (accountAddress) {
-      setIsRewardModalOpen(true);
-    }
-  };
-
   // Transform all vaults to grid rows
   const allVaultRows = useMemo(() => {
     return transformVaultsToGridRows(vaults || [], userVaults, assetPriceMap, networkInfo);
@@ -367,34 +351,6 @@ export const VaultAssetsList = () => {
                 )}
               </Box>
 
-              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'left' }}>
-                <Typography variant="secondary14" color="text.secondary" sx={{ mb: 1 }}>
-                  Available Rewards
-                </Typography>
-                {(!accountAddress || claimableRewardsUsd === 0) ? (
-                  <Typography variant="main16">–</Typography>
-                ) : (
-                  <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-                    <FormattedNumber
-                      value={claimableRewardsUsd}
-                      variant="main16"
-                      visibleDecimals={2}
-                      compact
-                      symbol="USD"
-                      symbolsColor="#A5A8B6"
-                      symbolsVariant="secondary16"
-                    />
-                    <Button
-                      variant="gradient"
-                      size="small"
-                      onClick={handleOpenRewardModal}
-                      sx={{ minWidth: 'unset', ml: { xs: 0, xsm: 2 } }}
-                    >
-                      Claim
-                    </Button>
-                  </Box>
-                )}
-              </Box>
             </Box>
           </Box>
           {/* <PortfolioChartsSection
@@ -403,8 +359,6 @@ export const VaultAssetsList = () => {
             positionsApy={positionsApy}
             isLoadingVaults={isLoadingVaults || false}
             isLoading={isLoading}
-            claimableRewardsUsd={claimableRewardsUsd}
-            onOpenRewardModal={handleOpenRewardModal}
             selectedPeriod={selectedPeriod}
             onPeriodChange={setSelectedPeriod}
           /> */}
@@ -536,13 +490,6 @@ export const VaultAssetsList = () => {
           </Box>
         </>
       )}
-
-      {/* Rewards Modal */}
-      <VaultsRewardModal
-        open={isRewardModalOpen}
-        handleClose={() => setIsRewardModalOpen(false)}
-        userAddress={accountAddress || ''}
-      />
     </Box>
   );
 };

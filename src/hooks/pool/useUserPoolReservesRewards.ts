@@ -1,11 +1,9 @@
 import { useQueries } from '@tanstack/react-query';
 import { useRootStore } from 'src/store/root';
 import { MarketDataType } from 'src/ui-config/marketsConfig';
-import { POLLING_INTERVAL, queryKeysFactory } from 'src/ui-config/queries';
-import { getProvider } from 'src/utils/marketsAndNetworksConfig';
+import { queryKeysFactory } from 'src/ui-config/queries';
 
 import { HookOpts } from '../commonTypes';
-import { ethers } from 'ethers';
 
 export type UserDistributedReward = {
   merkle_root: string;
@@ -13,8 +11,8 @@ export type UserDistributedReward = {
   reward_token_address: string;
   merkle_proof: string[];
   reward_contract_address: string;
-  claimed_amount: string;           // enriched
-  net_claimable_amount: string;     // enriched
+  claimed_amount: string; // enriched
+  net_claimable_amount: string; // enriched
 };
 
 export type UserAccruingReward = {
@@ -29,6 +27,10 @@ export type UserRewardsResponse = {
   accruing: UserAccruingReward[];
 };
 
+const NO_REWARDS: UserRewardsResponse = { distributed: [], accruing: [] };
+
+// MORE's rewards programs have ended and the rewards service (NEXT_PUBLIC_REWARD_URL) is shut
+// down. The hook stays so its callers keep working: it returns no reward and sends no request.
 export const useUserPoolsReservesRewardsHumanized = <T = UserRewardsResponse>(
   marketsData: MarketDataType[],
   opts?: HookOpts<UserRewardsResponse, T>
@@ -37,60 +39,9 @@ export const useUserPoolsReservesRewardsHumanized = <T = UserRewardsResponse>(
   return useQueries({
     queries: marketsData.map((marketData) => ({
       queryKey: queryKeysFactory.userPoolReservesRewardsDataHumanized(user, marketData),
-      queryFn: async () => {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_REWARD_URL}/api/markets/user?userAddress=${user}`);
-        const data = await response.json();
-
-        const distributed = Array.isArray(data?.distributed) ? data.distributed : [];
-        const accruing = Array.isArray(data?.accruing) ? data.accruing : [];
-
-        if (distributed.length === 0 && accruing.length === 0) {
-          return { distributed: [], accruing: [] } as UserRewardsResponse;
-        }
-
-        // Get provider for this chain
-        const provider = getProvider(marketData.chainId);
-
-        // Enrich each reward with claimed amount
-        const enrichedDistributed = await Promise.all(
-          distributed.map(async (reward) => {
-            try {
-              // Create contract instance for the reward contract
-              const rewardContract = new ethers.Contract(
-                reward.reward_contract_address,
-                [`function claimed(address account, address reward) external view returns (uint256)`],
-                provider
-              );
-
-              // Call the claimed function to get the claimed amount
-              const claimedAmount = await rewardContract.claimed(user, reward.reward_token_address);
-
-              // Calculate net claimable amount, ensuring it's never negative
-              const totalRewardAmount = ethers.BigNumber.from(reward.reward_amount_wei);
-              const netClaimableAmount = totalRewardAmount.gte(claimedAmount)
-                ? totalRewardAmount.sub(claimedAmount)
-                : ethers.BigNumber.from(0);
-
-              return {
-                ...reward,
-                claimed_amount: claimedAmount.toString(),
-                net_claimable_amount: netClaimableAmount.toString(),
-              };
-            } catch (error) {
-              console.error(`Error fetching claimed amount for reward ${reward.reward_token_address}:`, error);
-              return {
-                ...reward,
-                claimed_amount: '0', // Default to 0 if there's an error
-                net_claimable_amount: '0',
-              };
-            }
-          })
-        );
-
-        return { distributed: enrichedDistributed, accruing } as UserRewardsResponse;
-      },
-      enabled: !!user,
-      refetchInterval: POLLING_INTERVAL,
+      queryFn: async (): Promise<UserRewardsResponse> => NO_REWARDS,
+      initialData: NO_REWARDS,
+      staleTime: Infinity,
       ...opts,
     })),
   });

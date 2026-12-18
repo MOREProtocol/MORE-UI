@@ -207,32 +207,9 @@ interface RewardItem {
   reward_contract_address: string;
 }
 
-const fetchRewards = async ({ userAddress }: { userAddress: string }): Promise<RewardItem[]> => {
-  try {
-    if (!process.env.NEXT_PUBLIC_REWARD_URL) {
-      console.warn("NEXT_PUBLIC_REWARD_URL is not defined, skipping rewards fetch");
-      return [];
-    }
-
-    const response = await fetch(`${process.env.NEXT_PUBLIC_REWARD_URL}/api/vaults/user?userAddress=${userAddress}`);
-
-    if (!response.ok) {
-      throw new Error(`Error fetching rewards: ${response.statusText}`);
-    }
-    const data: RewardItem[] = await response.json();
-
-    // Guard clause to handle undefined or empty data
-    if (!data || !Array.isArray(data)) {
-      console.warn('API response is not a valid array:', data);
-      return [];
-    }
-
-    return data;
-  } catch (error) {
-    console.error("Failed to fetch rewards:", error);
-    return [];
-  }
-};
+// MORE's rewards programs have ended and the rewards service (NEXT_PUBLIC_REWARD_URL) is shut
+// down: no vault reward to fetch anymore.
+const fetchRewards = async (): Promise<RewardItem[]> => [];
 
 interface IncentiveItem {
   id: number;
@@ -267,37 +244,8 @@ const encodeTrackedTokenType = (type: string): "supply" | "borrow" | "supply_and
   }
 };
 
-const fetchIncentives = async (): Promise<IncentiveItem[]> => {
-  try {
-    if (!process.env.NEXT_PUBLIC_REWARD_URL) {
-      console.warn("NEXT_PUBLIC_REWARD_URL is not defined, skipping incentives fetch");
-      return [];
-    }
-
-    const response = await fetch(`${process.env.NEXT_PUBLIC_REWARD_URL}/api/vaults/apy`);
-    if (!response.ok) {
-      throw new Error(`Error fetching incentives: ${response.statusText}`);
-    }
-    const rawData: (Omit<IncentiveItem, 'tracked_token_type'> & { tracked_token_type: string })[] = await response.json();
-
-    // Guard clause to handle undefined or empty rawData
-    if (!rawData || !Array.isArray(rawData)) {
-      console.warn('API response is not a valid array:', rawData);
-      return [];
-    }
-
-    // Encode/validate the tracked_token_type field for each incentive
-    const data: IncentiveItem[] = rawData.map((incentive) => ({
-      ...incentive,
-      tracked_token_type: encodeTrackedTokenType(incentive.tracked_token_type),
-    }));
-
-    return data;
-  } catch (error) {
-    console.error("Failed to fetch incentives:", error);
-    return [];
-  }
-};
+// Same: the vault incentive programs have ended and their service is shut down.
+const fetchIncentives = async (): Promise<IncentiveItem[]> => [];
 
 // Separate hook for incentives that can be shared across vault queries
 export const useIncentives = <TResult = IncentiveItem[]>(
@@ -413,7 +361,7 @@ export const useRewards = <TResult = RewardItem[]>(
 
   return useVaultQuery<RewardItem[], TResult>(
     vaultQueryKeys.userRewards(userAddress, chainId),
-    () => fetchRewards({ userAddress }),
+    fetchRewards,
     !!userAddress && opts?.enabled !== false,
     {
       ...opts,

@@ -1,4 +1,4 @@
-import { Box, Typography, Skeleton, useTheme, useMediaQuery, SvgIcon, Tooltip, Button } from '@mui/material';
+import { Box, Typography, Skeleton, useTheme, useMediaQuery, SvgIcon, Tooltip } from '@mui/material';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
 import { useState } from 'react';
@@ -15,8 +15,6 @@ type Props = {
   positionsApy?: number;
   isLoadingVaults: boolean;
   isLoading: boolean;
-  claimableRewardsUsd: number;
-  onOpenRewardModal: () => void;
   selectedPeriod: TimePeriod;
   onPeriodChange: (period: TimePeriod) => void;
 };
@@ -27,8 +25,6 @@ export const PortfolioChartsSection = ({
   positionsApy,
   isLoadingVaults,
   isLoading,
-  claimableRewardsUsd,
-  onOpenRewardModal,
   selectedPeriod,
   onPeriodChange,
 }: Props) => {
@@ -150,35 +146,6 @@ export const PortfolioChartsSection = ({
                   variant="main16"
                   sx={{ fontWeight: 800 }}
                 />
-              )}
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'left' }}>
-              <Typography variant="secondary14" color="text.secondary" sx={{ mb: 1 }}>
-                Available Rewards
-              </Typography>
-              {(!accountAddress || claimableRewardsUsd === 0) ? (
-                <Typography variant="main16">–</Typography>
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 1 }}>
-                  <FormattedNumber
-                    value={claimableRewardsUsd}
-                    variant="main16"
-                    visibleDecimals={2}
-                    compact
-                    symbol="USD"
-                    symbolsColor="#A5A8B6"
-                    symbolsVariant="secondary16"
-                  />
-                  <Button
-                    variant="gradient"
-                    size="small"
-                    onClick={onOpenRewardModal}
-                    sx={{ minWidth: 'unset', ml: { xs: 0, xsm: 2 } }}
-                  >
-                    Claim
-                  </Button>
-                </Box>
               )}
             </Box>
           </Box>
